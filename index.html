@@ -225,6 +225,33 @@ input[type=date]{width:100%;font:inherit;font-size:1rem;padding:12px 14px;border
 .wrap{padding-top:calc(16px + env(safe-area-inset-top,0px))}
 html,body{overscroll-behavior-y:none}
 body{margin:0}
+/* v3: skills */
+.seg.types{grid-template-columns:repeat(4,1fr)}
+.skill{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;--dc:var(--accent);box-shadow:var(--shadow)}
+.skhead{display:flex;gap:12px;align-items:center}
+.sklv{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 16%,transparent);color:var(--dc);font-family:var(--display);font-weight:700;font-size:1.25rem;line-height:1}
+.sklv small{display:block;font-family:var(--body);font-size:.58rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.skhead .mt{font-family:var(--display);font-size:1.12rem;line-height:1.2}
+.skhrs{flex:none;text-align:right;font-family:var(--display);font-weight:700;font-size:1.15rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.skhrs small{display:block;font-family:var(--body);font-size:.68rem;font-weight:500;color:var(--ink-2)}
+.skill .prog .xpfill{background:var(--dc)}
+.sklog{display:flex;gap:6px;align-items:center}
+.sklog button.q{flex:1;border:1.5px solid color-mix(in srgb,var(--dc) 45%,var(--line));background:color-mix(in srgb,var(--dc) 8%,var(--bg));color:var(--ink);border-radius:10px;padding:10px 2px;font-weight:700;font-size:.88rem;min-width:0}
+.sklog button.q:active{transform:scale(.95)}
+.sklog .more{background:var(--surface-2);width:40px;height:42px}
+.skmeta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.76rem;color:var(--ink-2)}
+.skmeta b{color:var(--ink);font-weight:600}
+.skbars{display:flex;gap:3px;align-items:flex-end;height:22px}
+.skbars i{flex:1;background:var(--line);border-radius:2px;min-height:3px}
+.skbars i.on{background:var(--dc)}
+.skwrap{display:flex;gap:10px;align-items:flex-end}
+.skwrap .skbars{flex:1}
+.skwrap small{font-size:.68rem;color:var(--ink-2);flex:none}
+.numrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.numrow label{display:flex;flex-direction:column;gap:6px;font-size:.78rem;font-weight:600;color:var(--ink-2)}
+input[type=number]{width:100%;font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.skillsum{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:.84rem;color:var(--ink-2);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.skillsum b{color:var(--ink);font-family:var(--display)}
 </style>
 </head>
 <body>
@@ -263,6 +290,7 @@ body{margin:0}
     <button class="tab" role="tab" data-tab="habits">Habits<span class="n" id="n-habits"></span></button>
     <button class="tab" role="tab" data-tab="main">Main<span class="n" id="n-main"></span></button>
     <button class="tab" role="tab" data-tab="side">Side<span class="n" id="n-side"></span></button>
+    <button class="tab" role="tab" data-tab="skills">Skills<span class="n" id="n-skills"></span></button>
     <button class="tab" role="tab" data-tab="log">Done</button>
   </div>
 
@@ -307,12 +335,29 @@ body{margin:0}
   </form>
 </div>
 
+<div class="sheet" id="lgsheet" hidden role="dialog" aria-modal="true" aria-labelledby="lg-h">
+  <form class="bkin" id="lgform" novalidate><div class="grab"></div>
+  <h2 id="lg-h">Log time</h2>
+  <div class="field">
+    <span class="lbl">Time spent</span>
+    <div class="numrow"><label>Hours<input type="number" id="lg-h-in" min="0" max="24" step="1" inputmode="numeric" placeholder="0"></label><label>Minutes<input type="number" id="lg-m-in" min="0" max="59" step="5" inputmode="numeric" placeholder="0"></label></div>
+  </div>
+  <div class="field">
+    <span class="lbl">When</span>
+    <div class="seg" style="grid-template-columns:repeat(2,1fr)" id="lg-day"></div>
+  </div>
+  <p class="rule" id="lg-rule"></p>
+  <p class="err" id="lg-err" hidden>Add some time first.</p>
+  <div class="actions"><button type="button" class="btn-ghost" id="lg-cancel">Cancel</button><button type="submit" class="primary">Log it</button></div>
+  </form>
+</div>
+
 <div class="sheet" id="bksheet" hidden role="dialog" aria-modal="true" aria-labelledby="bk-h">
   <div class="bkin"><div class="grab"></div>
   <h2 id="bk-h">Backup and restore</h2>
   <div class="field">
     <label for="bk-out">Your backup code</label>
-    <p class="bkp">Copy this code to keep a backup, or to move your missions into the installed app.</p>
+    <p class="bkp">Copy this code to keep a backup of your missions and skills, or to move them to another phone.</p>
     <textarea class="bkcode" id="bk-out" readonly></textarea>
     <div class="bkrow"><button type="button" class="primary" id="bk-copy">Copy code</button></div>
   </div>
@@ -329,18 +374,21 @@ body{margin:0}
 <script>
 (function(){
 /* ---------- rules ---------- */
-const HABIT_XP=10, STEP_XP=10, LATE_PER_DAY=10;
+const HABIT_XP=10, STEP_XP=10, LATE_PER_DAY=10, SKILL_XP_PER_HOUR=20;
 const MAIN_SIZES={s:{name:"Small",xp:100},m:{name:"Medium",xp:200},l:{name:"Large",xp:400}};
 const SIDE_SIZES={s:{name:"Small",xp:15},m:{name:"Medium",xp:30},l:{name:"Large",xp:50}};
 const TYPES={
   habit:{name:"Habit",label:"New habit",hint:"Something you do every day. "+HABIT_XP+" XP each day you do it, and it builds its own streak.",ph:"e.g. Skincare routine"},
   main:{name:"Main",label:"New main mission",hint:"A bigger goal that can take days or weeks. Biggest XP, with an optional deadline and steps.",ph:"e.g. Finish my portfolio site"},
-  side:{name:"Side",label:"New side mission",hint:"Do it if and when you can. No deadline.",ph:"e.g. Fix the squeaky door"}
+  side:{name:"Side",label:"New side mission",hint:"Do it if and when you can. No deadline.",ph:"e.g. Fix the squeaky door"},
+  skill:{name:"Skill",label:"New skill",hint:"Something you're learning or working on. Log the time you put in: "+SKILL_XP_PER_HOUR+" XP an hour, and the skill levels up as your hours grow.",ph:"e.g. Guitar"}
 };
+const SKILL_TITLES=[[1,"Novice"],[3,"Apprentice"],[5,"Adept"],[8,"Expert"],[12,"Master"],[16,"Grandmaster"]];
 const RANKS=["Cadet","Scout","Ranger","Pilot","Navigator","Commander","Captain","Admiral","Legend"];
 const CACHE="missionlog.v1";
 const SUGGEST={
   habits:["Take a shower","Skincare routine","Drink 8 glasses of water","Make my bed","Brush and floss","10 minute stretch"],
+  skills:["Guitar","Reading","Music production","Drawing","Coding","A new language"],
   side:[["Call a friend","s"],["Clean out the fridge","m"],["Wash the car","m"],["Sort my photos","l"],["Return the parcel","s"]]
 };
 
@@ -353,10 +401,10 @@ const addDays=(k,n)=>{const d=parseDay(k);d.setDate(d.getDate()+n);return dayKey
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const plural=(n,w)=>n+" "+w+(n===1?"":"s");
 
-function blank(){return {v:2,habits:[],mains:[],sides:[],log:[],xp:0,days:{},best:0}}
+function blank(){return {v:2,habits:[],mains:[],sides:[],skills:[],log:[],xp:0,days:{},best:0}}
 function migrate(d){
   if(!d)return null;
-  if(d.v===2)return Object.assign(blank(),d);
+  if(d.v===2){const s=Object.assign(blank(),d);s.skills=(Array.isArray(s.skills)?s.skills:[]).filter(k=>k&&k.id).map(k=>Object.assign({},k,{mins:+k.mins||0,sessions:Array.isArray(k.sessions)?k.sessions:[]}));return s}
   if(d.v===1){
     const s=blank(); s.xp=d.xp||0; s.days=d.days||{}; s.best=d.best||0;
     const today=dayKey();
@@ -390,6 +438,7 @@ function prune(){
   if(S.log.length>400)S.log=S.log.slice(0,400);
   const keys=Object.keys(S.days).sort(); while(keys.length>400)delete S.days[keys.shift()];
   const cut=addDays(dayKey(),-400); for(const h of S.habits)h.done=h.done.filter(k=>k>=cut);
+  for(const k of S.skills)if(k.sessions.length>300)k.sessions=k.sessions.slice(-300);
 }
 async function connect(){
   const c=migrate(readCache()); if(c){S=c;render()}
@@ -404,7 +453,7 @@ async function connect(){
     if(snap.exists){
       const raw=JSON.parse(JSON.stringify(snap.data())); const m=migrate(raw);
       if(m){S=m;writeCache();render();if(raw.v!==2)save();else setSync("Saved to your account")}
-    }else if(c&&(c.habits.length||c.mains.length||c.sides.length||c.log.length))save();
+    }else if(c&&(c.habits.length||c.mains.length||c.sides.length||c.skills.length||c.log.length))save();
     else setSync("Saved to your account");
   }catch(e){clearTimeout(timer);docRef=null;setSync("Saved on this device")}
 }
@@ -422,6 +471,14 @@ function mainReward(m){
   const late=Math.max(0,daysBetween(m.deadline,dayKey()));
   return {xp:Math.max(0,base-late*LATE_PER_DAY),late};
 }
+
+/* skill levels: level n starts at 2.5*n*(n-1) hours (L2 5h, L3 15h, L4 30h, L5 50h, L10 225h, L20 950h) */
+const skillStart=n=>150*n*(n-1); // in minutes
+function skillInfo(mins){let l=1;while(mins>=skillStart(l+1))l++;const a=skillStart(l),b=skillStart(l+1);return {level:l,into:mins-a,need:b-a,next:b}}
+const skillTitle=l=>{let t=SKILL_TITLES[0][1];for(const [n,name] of SKILL_TITLES)if(l>=n)t=name;return t};
+const skillXP=mins=>Math.round(mins/60*SKILL_XP_PER_HOUR);
+const fmtMins=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h&&r?h+"h "+r+"m":h?h+"h":r+"m"};
+const fmtHrs=m=>{const h=m/60;return (h>=100?Math.round(h):Math.round(h*10)/10).toLocaleString()+"h"};
 
 /* ---------- XP bookkeeping ---------- */
 let pendingLevel=0;
@@ -475,7 +532,27 @@ function finishSide(id,el){
   gain({kind:"side",ref:id,title:m.title,xp:SIDE_SIZES[m.size].xp,snap:JSON.parse(JSON.stringify(m))},el,"var(--med)");
   commit();
 }
+function logSkill(id,mins,el,day){
+  const k=S.skills.find(x=>x.id===id); mins=Math.round(mins); if(!k||!(mins>0))return;
+  day=day||dayKey();
+  const before=skillInfo(k.mins).level, sid=uid();
+  k.mins+=mins; k.sessions.push({id:sid,mins,day,at:Date.now()});
+  const logId=gain({kind:"skill",ref:id,sid,mins,title:k.title,xp:skillXP(mins)},el,"var(--accent)");
+  if(day!==dayKey()){const e=S.log.find(x=>x.id===logId);if(e)e.when=day}
+  const after=skillInfo(k.mins).level;
+  if(after>before){
+    if(!pendingLevel)setTimeout(()=>toast(k.title+" reached level "+after+(skillTitle(after)!==skillTitle(before)?" · "+skillTitle(after)+"!":"!")),250);
+    if(el)setTimeout(()=>burst(el,"var(--gold)"),180);
+  }else if(!pendingLevel)setTimeout(()=>toast(fmtMins(mins)+" of "+k.title+" logged"),250);
+  commit();
+}
+function undoSkill(e){
+  const k=S.skills.find(x=>x.id===e.ref);
+  if(k){const i=k.sessions.findIndex(s=>s.id===e.sid);if(i>=0)k.sessions.splice(i,1);k.mins=Math.max(0,k.mins-(e.mins||0))}
+  lose(e.id); commit(); toast("Removed "+fmtMins(e.mins||0)+" from "+e.title);
+}
 function undo(logId){
+  const e0=S.log.find(x=>x.id===logId); if(e0&&e0.kind==="skill")return undoSkill(e0);
   const e=S.log.find(x=>x.id===logId); if(!e||!e.snap)return; lose(logId);
   if(e.kind==="main"&&!S.mains.some(x=>x.id===e.ref))S.mains.push(e.snap);
   if(e.kind==="side"&&!S.sides.some(x=>x.id===e.ref))S.sides.push(e.snap);
@@ -487,6 +564,7 @@ function removeItem(kind,id,sid){
   if(kind==="habit")S.habits=S.habits.filter(x=>x.id!==id);
   if(kind==="side")S.sides=S.sides.filter(x=>x.id!==id);
   if(kind==="main")S.mains=S.mains.filter(x=>x.id!==id);
+  if(kind==="skill")S.skills=S.skills.filter(x=>x.id!==id);
   if(kind==="step"){const m=S.mains.find(x=>x.id===id);if(m)m.subs=m.subs.filter(s=>s.id!==sid)}
   confirmId=null; save(); render();
 }
@@ -520,9 +598,9 @@ function render(){
   else msg=ht&&hd<ht?plural(ht-hd,"habit")+' left today.':'Streak secured for today.';
   $("bonus").innerHTML=msg;
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===tab));
-  $("n-habits").textContent=ht?hd+"/"+ht:""; $("n-main").textContent=S.mains.length||""; $("n-side").textContent=S.sides.length||"";
-  $("addlabel").textContent=(TYPES[tab==="habits"?"habit":tab==="log"?"main":tab]||TYPES.main).label;
-  $("list").innerHTML=tab==="habits"?renderHabits():tab==="main"?renderMains():tab==="side"?renderSides():renderLog();
+  $("n-habits").textContent=ht?hd+"/"+ht:""; $("n-main").textContent=S.mains.length||""; $("n-side").textContent=S.sides.length||""; $("n-skills").textContent=S.skills.length||"";
+  $("addlabel").textContent=(TYPES[tab==="habits"?"habit":tab==="skills"?"skill":tab==="log"?"main":tab]||TYPES.main).label;
+  $("list").innerHTML=tab==="habits"?renderHabits():tab==="main"?renderMains():tab==="side"?renderSides():tab==="skills"?renderSkills():renderLog();
 }
 function renderHabits(){
   const today=dayKey();
@@ -569,18 +647,42 @@ function renderSides(){
     +'<div class="mbody"><div class="mt">'+esc(m.title)+'</div><div class="mmeta"><span class="tag diff">'+z.name+'</span></div></div>'
     +'<span class="xpv">+'+z.xp+'</span>'+trash("side",m.id,"","side mission")+'</div>'}).join("");
 }
+function renderSkills(){
+  if(!S.skills.length)return empty("Level up your skills","Add something you're learning or working on, then log the time you put in. Every hour earns "+SKILL_XP_PER_HOUR+" XP, and each skill levels up from Novice to Grandmaster as your hours grow. Tap one to add it.",SUGGEST.skills.map((t,i)=>'<button class="chip" data-act="sugskill" data-i="'+i+'">+ '+esc(t)+'</button>').join(""));
+  const today=dayKey(), wkStart=addDays(today,-6);
+  const total=S.skills.reduce((a,k)=>a+k.mins,0);
+  const week=S.skills.reduce((a,k)=>a+k.sessions.filter(s=>s.day>=wkStart).reduce((b,s)=>b+s.mins,0),0);
+  const sum='<div class="skillsum"><span>This week <b>'+fmtHrs(week)+'</b></span><span>All time <b>'+fmtHrs(total)+'</b></span></div>';
+  const lastAt=k=>k.sessions.length?k.sessions[k.sessions.length-1].at:k.created;
+  return sum+[...S.skills].sort((a,b)=>lastAt(b)-lastAt(a)).map(k=>{
+    const si=skillInfo(k.mins), wk=k.sessions.filter(s=>s.day>=wkStart).reduce((a,s)=>a+s.mins,0);
+    const tod=k.sessions.filter(s=>s.day===today).reduce((a,s)=>a+s.mins,0);
+    let days=[],mx=0; for(let i=13;i>=0;i--){const d=addDays(today,-i),m=k.sessions.filter(s=>s.day===d).reduce((a,s)=>a+s.mins,0);days.push([d,m]);mx=Math.max(mx,m)}
+    const bars=days.map(([d,m])=>'<i'+(m?' class="on"':'')+' style="height:'+(m?Math.max(18,m/mx*100):14)+'%" title="'+d+': '+fmtMins(m)+'"></i>').join("");
+    const quick=[[15,"+15m"],[30,"+30m"],[60,"+1h"]].map(([m,l])=>'<button type="button" class="q" data-act="sklog" data-id="'+k.id+'" data-m="'+m+'" aria-label="Log '+fmtMins(m)+' of '+esc(k.title)+'">'+l+'</button>').join("");
+    return '<article class="skill">'
+      +'<div class="skhead"><div class="sklv" aria-label="Level '+si.level+'"><div>'+si.level+'<small>Lv</small></div></div>'
+      +'<div class="mbody"><div class="kind">'+skillTitle(si.level)+'</div><div class="mt">'+esc(k.title)+'</div></div>'
+      +'<div class="skhrs">'+fmtHrs(k.mins)+'<small>total</small></div></div>'
+      +'<div><div class="prog"><div class="xpbar" role="progressbar" aria-label="Progress to level '+(si.level+1)+'" aria-valuemin="0" aria-valuemax="'+si.need+'" aria-valuenow="'+si.into+'"><div class="xpfill" style="width:'+(si.into/si.need*100).toFixed(1)+'%"></div></div>'+fmtHrs(si.next-k.mins)+' to Lv '+(si.level+1)+'</div></div>'
+      +'<div class="skwrap"><div class="skbars" aria-label="Last 14 days">'+bars+'</div><small>14 days</small></div>'
+      +'<div class="skmeta"><span>Today <b>'+(tod?fmtMins(tod):'0m')+'</b></span><span>This week <b>'+fmtHrs(wk)+'</b></span><span>'+plural(k.sessions.length,"session")+'</span></div>'
+      +'<div class="sklog">'+quick+'<button type="button" class="q" data-act="skcustom" data-id="'+k.id+'">Other</button>'+trash("skill",k.id,"","skill")+'</div>'
+      +'</article>';
+  }).join("");
+}
 function empty(h,p,chips){return '<div class="empty"><h3>'+h+'</h3><p>'+p+'</p>'+(chips?'<div class="chips">'+chips+'</div>':'')+'</div>'}
 function when(ts){
   const d=new Date(ts), k=dayKey(d), t=d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
   return k===dayKey()?"Today, "+t:k===addDays(dayKey(),-1)?"Yesterday, "+t:d.toLocaleDateString([], {month:"short",day:"numeric"})+", "+t;
 }
-const KIND={habit:["Habit","var(--good)"],step:["Step","var(--hard)"],main:["Main","var(--gold)"],side:["Side","var(--med)"]};
+const KIND={skill:["Skill","var(--accent)"],habit:["Habit","var(--good)"],step:["Step","var(--hard)"],main:["Main","var(--gold)"],side:["Side","var(--med)"]};
 function renderLog(){
   if(!S.log.length)return empty("Nothing completed yet","Everything you complete shows up here with the XP it earned.","");
   return S.log.slice(0,120).map(e=>{const k=KIND[e.kind]||KIND.side;
-    const sub=e.kind==="step"&&e.parent?' · '+esc(e.parent):e.kind==="main"&&e.late?' · '+plural(e.late,"day")+' late':'';
+    const sub=e.kind==="step"&&e.parent?' · '+esc(e.parent):e.kind==="main"&&e.late?' · '+plural(e.late,"day")+' late':e.kind==="skill"?' · '+fmtMins(e.mins||0)+(e.when&&e.when!==e.day?' for '+(e.when===addDays(e.day,-1)?'yesterday':e.when):''):'';
     return '<div class="logitem" style="--dc:'+k[1]+'"><div class="mbody"><div class="kind">'+k[0]+'</div><div class="mt">'+esc(e.title)+'</div><div class="when">'+when(e.at)+sub+'</div></div>'
-    +'<span class="xpv">+'+e.xp+'</span>'+(e.snap&&e.day===dayKey()?'<button class="undo" data-act="undo" data-id="'+e.id+'">Undo</button>':'')+'</div>'}).join("");
+    +'<span class="xpv">+'+e.xp+'</span>'+((e.snap||e.kind==="skill")&&e.day===dayKey()?'<button class="undo" data-act="undo" data-id="'+e.id+'">Undo</button>':'')+'</div>'}).join("");
 }
 
 /* ---------- feedback ---------- */
@@ -627,19 +729,47 @@ $("list").addEventListener("click",e=>{
     case "del": removeItem(b.dataset.kind,id,b.dataset.sid); break;
     case "undo": undo(id); break;
     case "sughabit": {const t=SUGGEST.habits[+b.dataset.i]; if(!S.habits.some(h=>h.title===t)){S.habits.push({id:uid(),title:t,created:Date.now(),done:[]});save();render();toast("Habit added: "+t)} break}
+    case "sugskill": {const t=SUGGEST.skills[+b.dataset.i]; if(!S.skills.some(k=>k.title===t)){S.skills.push(newSkill(t));save();render();toast("Skill added: "+t)} break}
+    case "sklog": logSkill(id,+b.dataset.m,ghost); break;
+    case "skcustom": openLog(id); break;
     case "sugside": {const s=SUGGEST.side[+b.dataset.i]; S.sides.push({id:uid(),title:s[0],size:s[1],created:Date.now()});save();render();toast("Side mission added"); break}
   }
 });
 $("list").addEventListener("submit",e=>{const f=e.target.closest("[data-addstep]");if(!f)return;e.preventDefault();const inp=f.querySelector("input");addStep(f.dataset.addstep,inp.value)});
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;confirmId=null;try{localStorage.setItem("missionlog.tab",tab)}catch(e){}render()});
 
+function newSkill(t){return {id:uid(),title:t,created:Date.now(),mins:0,sessions:[]}}
+
+/* ---------- custom time sheet ---------- */
+let lgId=null, lgDay="today";
+function drawLog(){
+  $("lg-day").innerHTML=[["today","Today"],["yesterday","Yesterday"]].map(([k,l])=>'<button type="button" class="opt" style="--dc:var(--accent)" data-d="'+k+'" aria-pressed="'+(lgDay===k)+'">'+l+'</button>').join("");
+  const m=(+$("lg-h-in").value||0)*60+(+$("lg-m-in").value||0);
+  $("lg-rule").textContent=m>0?fmtMins(m)+" earns "+skillXP(m)+" XP.":SKILL_XP_PER_HOUR+" XP for every hour you put in.";
+}
+function openLog(id){
+  const k=S.skills.find(x=>x.id===id); if(!k)return; lgId=id; lgDay="today";
+  $("lg-h").textContent="Log time: "+k.title; $("lg-h-in").value=""; $("lg-m-in").value=""; $("lg-err").hidden=true;
+  drawLog(); $("lgsheet").hidden=false; $("scrim").hidden=false; setTimeout(()=>$("lg-h-in").focus(),50);
+}
+$("lg-day").onclick=e=>{const b=e.target.closest("[data-d]");if(b){lgDay=b.dataset.d;drawLog()}};
+$("lg-h-in").oninput=drawLog; $("lg-m-in").oninput=drawLog;
+$("lg-cancel").onclick=()=>closeSheet();
+$("lgform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const h=Math.min(24,Math.max(0,+$("lg-h-in").value||0)), mm=Math.min(59,Math.max(0,+$("lg-m-in").value||0)), m=Math.round(h*60+mm);
+  if(!(m>0)){$("lg-err").hidden=false;return}
+  const id=lgId; closeSheet(); logSkill(id,Math.min(m,24*60),null,lgDay==="yesterday"?addDays(dayKey(),-1):dayKey());
+});
+
 /* ---------- add sheet ---------- */
 let fType="habit", fSize="m", fSteps=[];
 function drawForm(){
-  $("f-type").innerHTML=Object.entries(TYPES).map(([k,t])=>'<button type="button" class="opt" data-t="'+k+'" aria-pressed="'+(fType===k)+'">'+t.name+'<small>'+(k==="habit"?HABIT_XP+' XP/day':k==="main"?'100–400 XP':'15–50 XP')+'</small></button>').join("");
+  $("f-type").innerHTML=Object.entries(TYPES).map(([k,t])=>'<button type="button" class="opt" data-t="'+k+'" aria-pressed="'+(fType===k)+'">'+t.name+'<small>'+(k==="habit"?HABIT_XP+' XP/day':k==="main"?'100–400 XP':k==="skill"?SKILL_XP_PER_HOUR+' XP/h':'15–50 XP')+'</small></button>').join("");
   $("f-typehint").textContent=TYPES[fType].hint; $("f-title").placeholder=TYPES[fType].ph;
-  $("sheet-h").textContent=TYPES[fType].label; $("f-submit").textContent="Add "+TYPES[fType].name.toLowerCase()+(fType==="habit"?"":" mission");
-  $("f-size-wrap").hidden=fType==="habit"; $("f-deadline-wrap").hidden=fType!=="main"; $("f-steps-wrap").hidden=fType!=="main";
+  $("sheet-h").textContent=TYPES[fType].label; $("f-submit").textContent="Add "+TYPES[fType].name.toLowerCase()+(fType==="habit"||fType==="skill"?"":" mission");
+  $("f-title-l").textContent=fType==="skill"?"What skill?":fType==="habit"?"What's the habit?":"What's the mission?";
+  $("f-size-wrap").hidden=fType==="habit"||fType==="skill"; $("f-deadline-wrap").hidden=fType!=="main"; $("f-steps-wrap").hidden=fType!=="main";
   const sizes=fType==="main"?MAIN_SIZES:SIDE_SIZES;
   $("f-size").innerHTML=Object.entries(sizes).map(([k,z])=>'<button type="button" class="opt" style="--dc:var('+(fType==="main"?'--hard':'--med')+')" data-z="'+k+'" aria-pressed="'+(fSize===k)+'">'+z.name+'<small>'+z.xp+' XP</small></button>').join("");
   $("f-steps").innerHTML=fSteps.map((s,i)=>'<div><span>'+esc(s)+'</span><button type="button" data-rm="'+i+'" aria-label="Remove step">'+ICON_X+'</button></div>').join("");
@@ -654,11 +784,11 @@ $("f-stepadd").onclick=pushStep;
 $("f-step").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pushStep()}});
 $("f-steps").onclick=e=>{const b=e.target.closest("[data-rm]");if(b){fSteps.splice(+b.dataset.rm,1);drawForm()}};
 function openSheet(){
-  fType=tab==="main"||tab==="log"?"main":tab==="side"?"side":"habit"; fSize="m"; fSteps=[];
+  fType=tab==="main"||tab==="log"?"main":tab==="side"?"side":tab==="skills"?"skill":"habit"; fSize="m"; fSteps=[];
   $("f-title").value="";$("f-step").value="";$("f-deadline").value="";$("f-deadline").min=dayKey();$("f-err").hidden=true;
   drawForm();$("sheet").hidden=false;$("scrim").hidden=false;setTimeout(()=>$("f-title").focus(),50);
 }
-function closeSheet(){$("sheet").hidden=true;$("bksheet").hidden=true;$("scrim").hidden=true}
+function closeSheet(){$("sheet").hidden=true;$("bksheet").hidden=true;$("lgsheet").hidden=true;$("scrim").hidden=true}
 $("addbtn").onclick=openSheet; $("f-cancel").onclick=closeSheet; $("scrim").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();document.querySelectorAll(".levelup").forEach(n=>n.remove())}});
 $("form").addEventListener("submit",e=>{
@@ -666,6 +796,7 @@ $("form").addEventListener("submit",e=>{
   if(!t){$("f-err").hidden=false;$("f-title").focus();return}
   const now=Date.now();
   if(fType==="habit"){S.habits.push({id:uid(),title:t,created:now,done:[]});tab="habits";toast("Habit added: "+HABIT_XP+" XP a day")}
+  if(fType==="skill"){S.skills.push(newSkill(t));tab="skills";toast("Skill added. Log your first session!")}
   if(fType==="side"){S.sides.push({id:uid(),title:t,size:fSize,created:now});tab="side";toast("Side mission added: +"+SIDE_SIZES[fSize].xp+" XP")}
   if(fType==="main"){const pend=$("f-step").value.trim();if(pend)fSteps.push(pend);
     S.mains.push({id:uid(),title:t,size:fSize,deadline:$("f-deadline").value||null,created:now,subs:fSteps.map(s=>({id:uid(),title:s,done:false}))});tab="main";toast("Main mission added: "+MAIN_SIZES[fSize].xp+" XP")}
@@ -682,17 +813,18 @@ const enc=o=>BK+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function dec(t){t=t.replace(/\s+/g,"");if(t.startsWith(BK))t=t.slice(BK.length);try{return migrate(JSON.parse(decodeURIComponent(escape(atob(t)))))}catch(e){return null}}
 let bkPending=null;
 const count=s=>s.habits.length+s.mains.length+s.sides.length;
+const skillNote=s=>s.skills.length?", "+plural(s.skills.length,"skill")+" ("+fmtHrs(s.skills.reduce((a,k)=>a+k.mins,0))+")":"";
 function bkMsg(t,bad){const m=$("bk-msg");m.textContent=t;m.className="bkmsg"+(bad?" bad":"")}
 $("bkbtn").onclick=()=>{$("bk-out").value=enc(S);$("bk-in").value="";bkPending=null;$("bk-restore").textContent="Restore";bkMsg("");$("bksheet").hidden=false;$("scrim").hidden=false};
 $("bk-close").onclick=closeSheet;
 $("bk-copy").onclick=async()=>{const o=$("bk-out");try{await navigator.clipboard.writeText(o.value);toast("Backup code copied")}catch(e){o.focus();o.select();toast("Select the code and copy it")}};
 $("bk-in").oninput=()=>{bkPending=null;$("bk-restore").textContent="Restore";bkMsg("")};
 $("bk-restore").onclick=()=>{
-  if(bkPending){S=bkPending;bkPending=null;save();render();closeSheet();toast("Missions restored");return}
+  if(bkPending){S=bkPending;bkPending=null;save();render();closeSheet();toast("Backup restored");return}
   const m=dec($("bk-in").value);
   if(!m){bkMsg("That code didn't work. Copy the whole code and try again.",true);return}
   bkPending=m;$("bk-restore").textContent="Tap again to replace";
-  bkMsg("Backup has "+plural(count(m),"mission")+" and "+m.xp+" XP. This copy has "+plural(count(S),"mission")+" and "+S.xp+" XP.");
+  bkMsg("Backup has "+plural(count(m),"mission")+skillNote(m)+" and "+m.xp+" XP. This copy has "+plural(count(S),"mission")+skillNote(S)+" and "+S.xp+" XP.");
 };
 
 render(); connect();

@@ -1,5 +1,5 @@
 // Mission Log offline cache. Bump VERSION when the app files change.
-const VERSION = "missionlog-v1";
+const VERSION = "missionlog-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
 
 self.addEventListener("install", e => {
